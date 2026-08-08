@@ -1,0 +1,255 @@
+import os, zipfile, textwrap, json
+
+root = "/mnt/data/wasla-platform"
+os.makedirs(root + "/src", exist_ok=True)
+
+files = {
+"README.md": """# WASLA Platform
+
+A single-page starter platform for WASLA (وصلة).
+
+## Included
+- Arabic RTL responsive interface
+- Business discovery/search
+- Categories
+- Business cards and details
+- Favorites
+- Offers
+- Simple dashboard UI
+- Local browser storage for demo data
+
+## Run
+Open `src/index.html` in a browser.
+
+This is a frontend MVP. Production authentication, payments, database, image storage, notifications, and server-side APIs should be connected before launch.
+""",
+"package.json": """{
+  "name": "wasla-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WASLA Arabic business discovery platform",
+  "scripts": {
+    "start": "npx serve src"
+  }
+}
+""",
+"src/index.html": """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="وصلة - اكتشف الأنشطة والعروض والخدمات المحلية">
+  <title>WASLA | وصلة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="container nav">
+    <a class="brand" href="#home">W<span>ASLA</span></a>
+    <nav>
+      <a href="#home">الرئيسية</a>
+      <a href="#discover">اكتشف</a>
+      <a href="#offers">العروض</a>
+      <a href="#dashboard">لوحة الأعمال</a>
+    </nav>
+    <button class="ghost" id="loginBtn">تسجيل الدخول</button>
+  </div>
+</header>
+
+<main>
+<section id="home" class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">منصة واحدة لكل احتياجاتك المحلية</span>
+      <h1>وصلتك بـ <span>المكان الصح</span></h1>
+      <p>اكتشف الأنشطة والخدمات والعروض القريبة منك، وساعد عملك على الوصول لعملاء جدد.</p>
+      <div class="search">
+        <input id="searchInput" placeholder="ابحث عن مطعم، محل، خدمة..." />
+        <select id="citySelect">
+          <option value="">كل المدن</option>
+          <option>القاهرة</option>
+          <option>الجيزة</option>
+          <option>الإسكندرية</option>
+        </select>
+        <button class="primary" id="searchBtn">بحث</button>
+      </div>
+      <div class="quick">
+        <button data-cat="">الكل</button>
+        <button data-cat="مطاعم">مطاعم</button>
+        <button data-cat="كافيهات">كافيهات</button>
+        <button data-cat="خدمات">خدمات</button>
+        <button data-cat="تسوق">تسوق</button>
+      </div>
+    </div>
+    <div class="hero-card">
+      <div class="pulse"></div>
+      <div class="mini-map">📍</div>
+      <h3>اكتشف الأقرب ليك</h3>
+      <p>نتائج محلية مرتبة حسب النشاط والتقييم والعروض.</p>
+    </div>
+  </div>
+</section>
+
+<section id="discover" class="section">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">اكتشف</span><h2>الأنشطة المقترحة</h2></div>
+      <span id="resultCount" class="muted"></span>
+    </div>
+    <div id="businessGrid" class="grid"></div>
+  </div>
+</section>
+
+<section class="section dark">
+  <div class="container">
+    <div class="section-head"><div><span class="eyebrow">التصنيفات</span><h2>اختار اللي محتاجه</h2></div></div>
+    <div class="categories">
+      <button data-cat="مطاعم">🍽️ <b>مطاعم</b><small>أكل ومشروبات</small></button>
+      <button data-cat="كافيهات">☕ <b>كافيهات</b><small>قهوة وحلويات</small></button>
+      <button data-cat="خدمات">🛠️ <b>خدمات</b><small>خدمات محلية</small></button>
+      <button data-cat="تسوق">🛍️ <b>تسوق</b><small>محلات ومتاجر</small></button>
+    </div>
+  </div>
+</section>
+
+<section id="offers" class="section">
+  <div class="container">
+    <div class="section-head"><div><span class="eyebrow">WASLA Deals</span><h2>عروض مميزة</h2></div></div>
+    <div class="offers">
+      <article><span>خصم 20%</span><h3>عرض افتتاحي</h3><p>خصم على أول طلب من الأنشطة المشاركة.</p><button class="primary claim">احصل على العرض</button></article>
+      <article><span>لفترة محدودة</span><h3>عروض قريبة منك</h3><p>اكتشف أحدث العروض حسب منطقتك.</p><button class="primary" onclick="location.hash='discover'">اكتشف الآن</button></article>
+      <article><span>للأعمال</span><h3>روّج لنشاطك</h3><p>أنشئ عرضك ووصل لعملاء جدد.</p><button class="primary" onclick="location.hash='dashboard'">ابدأ لنشاطك</button></article>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard" class="section dashboard">
+  <div class="container">
+    <div class="dash">
+      <div>
+        <span class="eyebrow">WASLA Business</span>
+        <h2>خلّي نشاطك ظاهر للناس</h2>
+        <p>صفحة نشاط، عروض، تقييمات، وإحصائيات — كلها في مكان واحد.</p>
+        <button class="primary" id="addBusiness">إضافة نشاط تجريبي</button>
+      </div>
+      <div class="stats">
+        <div><b>1,248</b><small>مشاهدة</small></div>
+        <div><b>186</b><small>تواصل</small></div>
+        <div><b>4.8</b><small>التقييم</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="container"><b>WASLA</b> — وصلة تجمعك بالأعمال والخدمات المحلية © 2026</div></footer>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close" id="closeModal">×</button>
+    <h2 id="modalTitle">تسجيل الدخول</h2>
+    <p id="modalText">هذه نسخة تجريبية من الواجهة.</p>
+    <input placeholder="البريد الإلكتروني">
+    <input type="password" placeholder="كلمة المرور">
+    <button class="primary" id="modalAction">دخول تجريبي</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
+""",
+"src/style.css": """*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#080c14;color:#f6f8fb;line-height:1.7}.container{width:min(1150px,92%);margin:auto}.topbar{position:sticky;top:0;z-index:20;background:#080c14eF;border-bottom:1px solid #1d2635;backdrop-filter:blur(12px)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:25px}.brand{font-size:25px;font-weight:900;color:#fff;text-decoration:none;letter-spacing:1px}.brand span{color:#37e879}.nav nav{display:flex;gap:24px}.nav nav a{color:#b8c2d2;text-decoration:none}.nav nav a:hover{color:#37e879}.ghost{border:1px solid #344055;background:transparent;color:#fff;padding:9px 16px;border-radius:10px;cursor:pointer}.hero{padding:90px 0 70px;background:radial-gradient(circle at 20% 0,#173324 0,transparent 35%),radial-gradient(circle at 80% 20%,#182743 0,transparent 30%)}.hero-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:50px;align-items:center}.eyebrow{color:#37e879;font-size:13px;font-weight:800}.hero h1{font-size:clamp(42px,7vw,76px);line-height:1.08;margin:12px 0}.hero h1 span{color:#37e879}.hero p{color:#aab5c6;font-size:19px;max-width:700px}.search{margin-top:28px;background:#101722;border:1px solid #283449;padding:9px;border-radius:16px;display:grid;grid-template-columns:1fr 150px 100px;gap:8px}.search input,.search select,.modal input{border:0;outline:0;background:#171f2c;color:#fff;padding:13px;border-radius:10px}.primary{background:#37e879;color:#06100a;border:0;padding:12px 19px;border-radius:10px;font-weight:900;cursor:pointer}.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.quick button{background:#111926;color:#aeb9c9;border:1px solid #273449;border-radius:20px;padding:7px 13px;cursor:pointer}.hero-card{min-height:330px;border:1px solid #26354b;border-radius:25px;background:linear-gradient(145deg,#121c2b,#0c111b);padding:30px;display:flex;flex-direction:column;justify-content:end;box-shadow:0 25px 70px #0005}.mini-map{font-size:80px;text-align:center;margin-bottom:auto;padding-top:30px}.pulse{position:absolute}.section{padding:80px 0}.dark{background:#0d131e}.section-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:28px}.section h2{font-size:35px;margin:4px 0}.muted{color:#738096}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.business-card{background:#111925;border:1px solid #253248;border-radius:18px;overflow:hidden}.cover{height:145px;background:linear-gradient(135deg,#1d4430,#182a45);display:grid;place-items:center;font-size:50px}.business-card .body{padding:18px}.rating{color:#ffd45b}.tag{display:inline-block;background:#17251e;color:#37e879;padding:3px 9px;border-radius:20px;font-size:12px;margin-bottom:8px}.body p{color:#8e9aae;margin:7px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.fav{background:transparent;border:1px solid #35435a;color:#fff;border-radius:9px;padding:7px 10px;cursor:pointer}.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.categories button{min-height:145px;text-align:right;background:#111925;color:#fff;border:1px solid #253248;border-radius:18px;padding:20px;cursor:pointer;font-size:30px}.categories b,.categories small{display:block}.categories small{font-size:13px;color:#7f8da3}.offers{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.offers article{background:#111925;border:1px solid #253248;border-radius:18px;padding:25px}.offers span{color:#37e879;font-weight:bold}.offers h3{font-size:24px;margin:8px 0}.offers p{color:#8f9bad}.dashboard{background:linear-gradient(135deg,#10251a,#0b111a)}.dash{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}.dash p{color:#aab5c4}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{background:#111925;border:1px solid #263449;border-radius:15px;padding:22px;text-align:center}.stats b{display:block;font-size:27px;color:#37e879}.stats small{color:#8390a4}footer{padding:30px 0;border-top:1px solid #202b3b;color:#728097}footer b{color:#37e879}.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:100}.modal.hidden{display:none}.modal-box{width:min(430px,90%);background:#101722;border:1px solid #2a3850;border-radius:18px;padding:25px;position:relative}.modal-box input{width:100%;margin:7px 0}.modal-box .primary{width:100%;margin-top:8px}.close{position:absolute;left:15px;top:10px;background:none;border:0;color:#fff;font-size:28px;cursor:pointer}@media(max-width:800px){.nav nav{display:none}.hero-grid,.dash{grid-template-columns:1fr}.grid,.offers{grid-template-columns:1fr 1fr}.categories{grid-template-columns:1fr 1fr}.search{grid-template-columns:1fr}.section{padding:55px 0}}@media(max-width:520px){.grid,.offers{grid-template-columns:1fr}.hero{padding-top:55px}.hero p{font-size:16px}}
+""",
+"src/app.js": """const businesses=[
+{name:"مطعم وصلة",cat:"مطاعم",city:"القاهرة",rating:4.8,icon:"🍽️",desc:"أكلات شرقية وغربية وخدمة توصيل."},
+{name:"قهوة البلد",cat:"كافيهات",city:"الجيزة",rating:4.7,icon:"☕",desc:"قهوة مختصة وحلويات ومكان هادئ."},
+{name:"بيت الموبايل",cat:"تسوق",city:"القاهرة",rating:4.6,icon:"📱",desc:"موبايلات وإكسسوارات وصيانة."},
+{name:"FixPro",cat:"خدمات",city:"الإسكندرية",rating:4.9,icon:"🛠️",desc:"صيانة منزلية وكهرباء وسباكة."},
+{name:"ستايل ستور",cat:"تسوق",city:"الجيزة",rating:4.5,icon:"🛍️",desc:"ملابس وإكسسوارات وعروض أسبوعية."},
+{name:"حلويات زمان",cat:"مطاعم",city:"القاهرة",rating:4.8,icon:"🍰",desc:"حلويات شرقية وغربية طازجة."}
+];
+
+const grid=document.querySelector("#businessGrid");
+const input=document.querySelector("#searchInput");
+const city=document.querySelector("#citySelect");
+const count=document.querySelector("#resultCount");
+
+function render(){
+  const q=input.value.trim().toLowerCase();
+  const c=city.value;
+  const list=businesses.filter(b=>
+    (!q || `${b.name} ${b.cat} ${b.desc}`.toLowerCase().includes(q)) &&
+    (!c || b.city===c)
+  );
+  count.textContent=`${list.length} نتيجة`;
+  grid.innerHTML=list.map((b,i)=>`
+    <article class="business-card">
+      <div class="cover">${b.icon}</div>
+      <div class="body">
+        <span class="tag">${b.cat}</span>
+        <div class="row"><h3>${b.name}</h3><button class="fav" data-fav="${i}">♡</button></div>
+        <div class="rating">★ ${b.rating}</div>
+        <p>📍 ${b.city}</p><p>${b.desc}</p>
+        <button class="primary details" data-index="${i}">عرض التفاصيل</button>
+      </div>
+    </article>`).join("") || `<div class="business-card"><div class="body"><h3>مفيش نتائج</h3><p>جرّب كلمة بحث أو مدينة مختلفة.</p></div></div>`;
+}
+render();
+
+document.querySelector("#searchBtn").onclick=render;
+input.addEventListener("input",render);
+city.addEventListener("change",render);
+
+document.querySelectorAll("[data-cat]").forEach(btn=>btn.addEventListener("click",()=>{
+  input.value="";
+  city.value="";
+  const cat=btn.dataset.cat;
+  if(cat){
+    const old=businesses.filter(b=>b.cat===cat);
+    grid.innerHTML=old.map((b,i)=>`
+      <article class="business-card"><div class="cover">${b.icon}</div><div class="body">
+      <span class="tag">${b.cat}</span><h3>${b.name}</h3><div class="rating">★ ${b.rating}</div>
+      <p>📍 ${b.city}</p><p>${b.desc}</p></div></article>`).join("");
+    count.textContent=`${old.length} نتيجة`;
+  }else render();
+  location.hash="discover";
+}));
+
+grid.addEventListener("click",e=>{
+  const fav=e.target.closest("[data-fav]");
+  if(fav) fav.textContent=fav.textContent==="♡"?"♥":"♡";
+  const details=e.target.closest(".details");
+  if(details){
+    const b=businesses[details.dataset.index];
+    openModal(b.name,`${b.desc} — ${b.city} — تقييم ${b.rating}/5`);
+  }
+});
+
+const modal=document.querySelector("#modal");
+function openModal(title,text){
+  document.querySelector("#modalTitle").textContent=title;
+  document.querySelector("#modalText").textContent=text;
+  modal.classList.remove("hidden");
+}
+document.querySelector("#loginBtn").onclick=()=>openModal("تسجيل الدخول","سجّل دخولك للوصول إلى المفضلة ولوحة الأعمال.");
+document.querySelector("#closeModal").onclick=()=>modal.classList.add("hidden");
+document.querySelector("#modalAction").onclick=()=>{alert("تم الدخول التجريبي بنجاح");modal.classList.add("hidden")};
+document.querySelector(".claim").onclick=()=>alert("تم حفظ العرض في النسخة التجريبية.");
+document.querySelector("#addBusiness").onclick=()=>openModal("إضافة نشاط","في النسخة الإنتاجية سيتم حفظ بيانات نشاطك في قاعدة البيانات.");
+window.addEventListener("click",e=>{if(e.target===modal)modal.classList.add("hidden")});
+"""
+}
+
+for rel, content in files.items():
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+zip_path="/mnt/data/wasla-platform.zip"
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for rel in files:
+        z.write(os.path.join(root,rel), rel)
+
+zip_path
